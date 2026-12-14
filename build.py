@@ -35,6 +35,9 @@ HOST_VARIANTS = ["Carlton DeWayne Dunko", "Carlton Dunko", "Carlton D. Dunko", "
 
 # One person entity shared across all three sites (same @id as carltondewaynedunko.com).
 PERSON_ID = "https://carltondewaynedunko.com/#person"
+# DeWayne's wife: on every 9:15 Devotional and helps produce them (same @id as carltondewaynedunko.com).
+SPOUSE = "Stacy Dunko"
+SPOUSE_ID = "https://carltondewaynedunko.com/#stacy"
 PERSON_SAMEAS = [
     "https://carltondewaynedunko.com/",
     "https://carltondewaynedunkoblog.com/",
@@ -211,19 +214,19 @@ ${jsonld}
 <p class="eyebrow">${eyebrow}</p>
 <h1>${title}</h1>
 <p class="lede">${summary}</p>
-<p class="byline">With <a href="https://carltondewaynedunko.com/">${host}</a> &middot; ${date_pretty}</p>
+<p class="byline">With <a href="https://carltondewaynedunko.com/">${host}</a> and <a href="https://carltondewaynedunko.com/about.html#stacy">Stacy Dunko</a> &middot; ${date_pretty}</p>
 </div>
 </section>
 
 <section class="host-strip"><div class="container"><div class="host-strip-inner">
 <div class="host-photo"><img src="/images/dewayne.png" alt="${host}" onerror="this.style.display='none'; this.parentElement.classList.add('host-photo-placeholder');"></div>
-<div class="host-text"><p class="host-label">Brought to you by</p><p class="host-name">${host}</p></div>
+<div class="host-text"><p class="host-label">Brought to you by</p><p class="host-name">DeWayne &amp; Stacy Dunko</p></div>
 </div></div></section>
 
 <section class="devo-wrap">
 <div class="container">
 <div class="devo-embed"><div class="devo-ratio"><iframe src="https://www.youtube.com/embed/${yt}?rel=0&amp;modestbranding=1" title="${title_attr}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div></div>
-<p class="devo-meta">${host} leads the 9:15 Devotional live on Zoom, Monday through Thursday at 9:15 AM Eastern. <a href="/index.html">Join the next one</a> or <a href="https://www.youtube.com/watch?v=${yt}">watch on YouTube</a>.${extra_links}</p>
+<p class="devo-meta">${host} and his wife, Stacy, lead the 9:15 Devotional live on Zoom, Monday through Thursday at 9:15 AM Eastern. <a href="/index.html">Join the next one</a> or <a href="https://www.youtube.com/watch?v=${yt}">watch on YouTube</a>.${extra_links}</p>
 ${written_block}
 ${transcript_block}
 <div class="devo-nav">${prev_link}${next_link}</div>
@@ -260,9 +263,15 @@ def build_jsonld(d, url):
     person = {
         "@type": "Person", "@id": PERSON_ID, "name": HOST, "alternateName": HOST_VARIANTS,
         "url": "https://carltondewaynedunko.com/", "jobTitle": "Bible Teacher", "sameAs": PERSON_SAMEAS,
+        "spouse": {"@id": SPOUSE_ID},
+    }
+    spouse = {
+        "@type": "Person", "@id": SPOUSE_ID, "name": SPOUSE, "url": "https://carltondewaynedunko.com/about.html#stacy",
+        "jobTitle": "Co-host and Producer, 9:15 Devotional", "spouse": {"@id": PERSON_ID},
     }
     org = {"@type": "Organization", "@id": oid, "name": SHOW, "url": SITE + "/",
-           "founder": {"@id": PERSON_ID}, "sameAs": ORG_SAMEAS}
+           "founder": {"@id": PERSON_ID}, "member": [{"@id": PERSON_ID}, {"@id": SPOUSE_ID}],
+           "sameAs": ORG_SAMEAS}
     site = {"@type": "WebSite", "@id": wid, "url": SITE + "/", "name": SHOW, "publisher": {"@id": oid}}
     main_id = url + ("#article" if d["written"] else "#video")
     webpage = {
@@ -282,18 +291,19 @@ def build_jsonld(d, url):
         "embedUrl": "https://www.youtube.com/embed/%s" % d["youtube"],
         "url": "https://www.youtube.com/watch?v=%s" % d["youtube"],
         "inLanguage": "en", "isFamilyFriendly": True,
-        "actor": {"@id": PERSON_ID}, "creator": {"@id": PERSON_ID}, "publisher": {"@id": oid},
+        "actor": [{"@id": PERSON_ID}, {"@id": SPOUSE_ID}], "producer": {"@id": SPOUSE_ID},
+        "creator": {"@id": PERSON_ID}, "publisher": {"@id": oid},
         "partOfSeries": {"@type": "CreativeWorkSeries", "name": SHOW, "@id": SITE + "/#series", "url": SITE + "/"},
         "mainEntityOfPage": {"@id": url + "#webpage"},
     }
     if d["scripture"]:
         video["about"] = d["scripture"]
-    graph = [person, org, site, webpage, breadcrumb, video]
+    graph = [person, spouse, org, site, webpage, breadcrumb, video]
     if d["written"]:
         graph.append({
             "@type": "Article", "@id": url + "#article", "headline": d["title"], "description": d["summary"],
             "image": [thumb], "datePublished": d["date"], "dateModified": d["date"], "inLanguage": "en",
-            "author": {"@id": PERSON_ID}, "publisher": {"@id": oid},
+            "author": {"@id": PERSON_ID}, "contributor": {"@id": SPOUSE_ID}, "publisher": {"@id": oid},
             "mainEntityOfPage": {"@id": url + "#webpage"}, "video": {"@id": url + "#video"},
         })
     return json.dumps({"@context": "https://schema.org", "@graph": graph},
